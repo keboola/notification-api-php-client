@@ -67,6 +67,9 @@ $subscriptionClient = new SubscriptionClient(
     'xxx-storage-api-token',
 );
 
+// the second argument also accepts an authenticator from keboola/php-api-client-base,
+// e.g. new BearerTokenAuthenticator($token, $projectId)
+
 // create a subscription
 $created = $subscriptionClient->createSubscription(new Subscription(
     'job-failed',

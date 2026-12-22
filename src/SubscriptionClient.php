@@ -10,11 +10,13 @@ use GuzzleHttp\Psr7\Request;
 use JsonException;
 use Keboola\ApiClientBase\ApiClient;
 use Keboola\ApiClientBase\ApiClientOptions;
+use Keboola\ApiClientBase\Auth\RequestAuthenticatorInterface;
 use Keboola\ApiClientBase\Auth\StorageApiTokenAuthenticator;
 use Keboola\NotificationClient\Exception\ClientException;
 use Keboola\NotificationClient\Requests\Subscription as RequestSubscription;
 use Keboola\NotificationClient\Responses\Subscription as ResponseSubscription;
 use Psr\Log\LoggerInterface;
+use SensitiveParameter;
 
 class SubscriptionClient
 {
@@ -24,12 +26,14 @@ class SubscriptionClient
 
     /**
      * @param non-empty-string $baseUrl
-     * @param non-empty-string $storageApiToken
+     * @param non-empty-string|RequestAuthenticatorInterface $storageApiToken Storage API token, sent as
+     *     `X-StorageApi-Token`, or an authenticator such as `BearerTokenAuthenticator`
      * @param int<0, max> $backoffMaxTries
      */
     public function __construct(
         string $baseUrl,
-        string $storageApiToken,
+        #[SensitiveParameter]
+        string|RequestAuthenticatorInterface $storageApiToken,
         ?LoggerInterface $logger = null,
         int $backoffMaxTries = ApiClientOptions::DEFAULT_BACKOFF_MAX_TRIES,
         int $connectTimeout = ApiClientOptions::DEFAULT_CONNECT_TIMEOUT,
@@ -37,9 +41,13 @@ class SubscriptionClient
         string $userAgent = self::FALLBACK_USER_AGENT,
         null|Closure|HandlerStack $requestHandler = null,
     ) {
+        $authenticator = $storageApiToken instanceof RequestAuthenticatorInterface
+            ? $storageApiToken
+            : new StorageApiTokenAuthenticator($storageApiToken);
+
         $this->apiClient = new ApiClient(
             $baseUrl,
-            new StorageApiTokenAuthenticator($storageApiToken),
+            $authenticator,
             new ApiClientOptions(
                 userAgent: $userAgent,
                 backoffMaxTries: $backoffMaxTries,
