@@ -28,6 +28,8 @@ class NotificationsClient
      * @param non-empty-string|null $applicationToken When null, authenticates via the projected
      *     Kubernetes ServiceAccount token — see {@see KeboolaServiceAccountAuthenticator}.
      * @param int<0, max> $backoffMaxTries
+     * @param non-empty-string|null $serviceAccountTokenPath File of the ServiceAccount token to send when there is
+     *     no application token. Null reads the default path of the authenticator.
      */
     public function __construct(
         string $baseUrl,
@@ -38,10 +40,13 @@ class NotificationsClient
         int $requestTimeout = ApiClientOptions::DEFAULT_REQUEST_TIMEOUT,
         string $userAgent = self::FALLBACK_USER_AGENT,
         null|Closure|HandlerStack $requestHandler = null,
+        ?string $serviceAccountTokenPath = null,
     ) {
-        $authenticator = $applicationToken !== null
-            ? new ManageApiTokenAuthenticator($applicationToken)
-            : new KeboolaServiceAccountAuthenticator();
+        $authenticator = match (true) {
+            $applicationToken !== null => new ManageApiTokenAuthenticator($applicationToken),
+            $serviceAccountTokenPath !== null => new KeboolaServiceAccountAuthenticator($serviceAccountTokenPath),
+            default => new KeboolaServiceAccountAuthenticator(),
+        };
 
         $this->apiClient = new ApiClient(
             $baseUrl,
