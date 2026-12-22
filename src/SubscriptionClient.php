@@ -16,6 +16,7 @@ use Keboola\NotificationClient\Exception\ClientException;
 use Keboola\NotificationClient\Requests\Subscription as RequestSubscription;
 use Keboola\NotificationClient\Responses\Subscription as ResponseSubscription;
 use Psr\Log\LoggerInterface;
+use SensitiveParameter;
 
 class SubscriptionClient
 {
@@ -31,6 +32,7 @@ class SubscriptionClient
      */
     public function __construct(
         string $baseUrl,
+        #[SensitiveParameter]
         string|RequestAuthenticatorInterface $storageApiToken,
         ?LoggerInterface $logger = null,
         int $backoffMaxTries = ApiClientOptions::DEFAULT_BACKOFF_MAX_TRIES,
